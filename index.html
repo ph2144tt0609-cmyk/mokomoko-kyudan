@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>もこもこ球団 〜やきゅうであそぼう！〜</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --sky1:#8fd6ff; --sky2:#d6f3ff; --grass:#6cc24a; --grass2:#54a838;
+    --dirt:#e3a86b; --dirt2:#cf8f50; --moko:#ffffff; --moko-line:#7ec8ff;
+    --accent:#ffd23f; --accent2:#ff8c42; --ink:#2b3a55; --pink:#ff7eb6;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family: "Rounded Mplus 1c","Hiragino Maru Gothic ProN","Meiryo",sans-serif;
+    background:linear-gradient(160deg,var(--sky1),var(--sky2));
+    color:var(--ink); overflow:hidden; user-select:none; touch-action:manipulation;
+  }
+  #app{
+    position:relative; width:100vw; height:100vh; max-width:900px; max-height:1000px;
+    margin:0 auto; overflow:hidden;
+  }
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:18px; text-align:center;
+  }
+  .screen.active{ display:flex; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:scale(.98)} to{opacity:1; transform:scale(1)} }
+
+  h1.logo{ font-size:clamp(34px,9vw,72px); color:#fff; line-height:1.05;
+    text-shadow:3px 3px 0 var(--accent2), 6px 6px 0 rgba(0,0,0,.12); letter-spacing:2px; }
+  .logo small{ display:block; font-size:.34em; color:var(--ink); margin-top:8px;
+    background:#fff; padding:4px 14px; border-radius:20px; box-shadow:0 4px 0 #cfe; }
+
+  .btn{
+    font-family:inherit; font-weight:800; cursor:pointer; border:none;
+    color:#fff; background:linear-gradient(180deg,var(--accent2),#e8731f);
+    padding:16px 30px; font-size:clamp(18px,5vw,26px); border-radius:50px;
+    box-shadow:0 6px 0 #b5560f, 0 8px 14px rgba(0,0,0,.2); margin:8px;
+    transition:transform .06s, box-shadow .06s; min-width:200px;
+  }
+  .btn:active{ transform:translateY(5px); box-shadow:0 1px 0 #b5560f; }
+  .btn.blue{ background:linear-gradient(180deg,#4aa8ff,#1f7fe0); box-shadow:0 6px 0 #155ba6,0 8px 14px rgba(0,0,0,.2); }
+  .btn.blue:active{ box-shadow:0 1px 0 #155ba6; }
+  .btn.green{ background:linear-gradient(180deg,#6cc24a,#3f9a2a); box-shadow:0 6px 0 #2c7a1c,0 8px 14px rgba(0,0,0,.2); }
+  .btn.green:active{ box-shadow:0 1px 0 #2c7a1c; }
+  .btn.small{ padding:10px 18px; font-size:18px; min-width:0; }
+
+  .moko-mascot{ font-size:80px; animation:bob 1.6s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-14px) rotate(3deg)} }
+
+  .panel{ background:rgba(255,255,255,.92); border-radius:24px; padding:18px;
+    box-shadow:0 10px 30px rgba(0,0,0,.15); max-width:560px; width:100%; }
+  .panel h2{ color:var(--accent2); margin-bottom:10px; font-size:26px; }
+
+  /* メンバー紹介 */
+  .roster{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .card{ background:#fff; border-radius:16px; padding:10px 6px; box-shadow:0 4px 0 #e6eef7;
+    border:3px solid var(--moko-line); position:relative; }
+  .card .num{ position:absolute; top:-10px; left:-8px; background:var(--accent);
+    color:var(--ink); font-weight:900; border-radius:50%; width:30px; height:30px;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 2px 0 #d9a800; }
+  .card .face{ font-size:38px; }
+  .card .nm{ font-weight:900; font-size:17px; }
+  .card .pos{ font-size:12px; color:#6a86a8; }
+  .card .stats{ font-size:11px; margin-top:4px; color:#444; }
+  .star{ color:var(--accent2); }
+
+  /* メンバー編集 */
+  .edit-list{ max-height:56vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px; }
+  .edit-row{ display:flex; align-items:center; gap:6px; background:#fff; border:2px solid #e6eef7;
+    border-radius:12px; padding:6px 8px; flex-wrap:wrap; }
+  .edit-row .er-num{ background:var(--accent); color:var(--ink); font-weight:900; border-radius:50%;
+    width:24px; height:24px; display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
+  .edit-row .er-face{ width:42px; font-size:20px; text-align:center; border:2px solid #cdd9e8; border-radius:8px; padding:2px; }
+  .edit-row .er-name{ flex:1; min-width:90px; font-family:inherit; font-size:15px; font-weight:700;
+    border:2px solid #cdd9e8; border-radius:8px; padding:4px 6px; color:var(--ink); }
+  .edit-row .er-pos{ font-size:11px; color:#6a86a8; min-width:54px; }
+  .edit-row .er-stat{ display:flex; align-items:center; gap:3px; font-size:12px; font-weight:800; color:#445; }
+  .edit-row .er-stat b{ min-width:18px; text-align:center; font-size:15px; color:var(--accent2); }
+  .stepBtn{ font-family:inherit; font-weight:900; cursor:pointer; border:none; background:var(--accent2); color:#fff;
+    width:26px; height:26px; border-radius:8px; font-size:16px; line-height:1; }
+  .stepBtn:active{ transform:translateY(1px); }
+
+  /* 試合画面 */
+  #gameScreen{ justify-content:flex-start; padding:0; }
+  #scoreboard{
+    width:100%; background:var(--ink); color:#fff; display:flex; align-items:center;
+    justify-content:space-between; padding:8px 12px; font-weight:800; gap:6px; font-size:15px;
+  }
+  #scoreboard .tm{ display:flex; align-items:center; gap:6px; }
+  #scoreboard .runs{ background:#fff; color:var(--ink); border-radius:8px; padding:2px 10px;
+    min-width:34px; text-align:center; font-size:22px; }
+  #inningBox{ text-align:center; background:var(--accent); color:var(--ink);
+    border-radius:10px; padding:2px 10px; line-height:1.1; }
+  #inningBox b{ font-size:18px; }
+  #bso{ display:flex; gap:8px; align-items:center; font-size:13px; }
+  .dot{ width:13px; height:13px; border-radius:50%; background:#5b6b86; display:inline-block; margin-left:3px;}
+  .dot.on-out{ background:#ff5a5a; }
+  .dot.on-base{ background:var(--accent); }
+
+  #fieldWrap{ position:relative; width:100%; flex:1; min-height:0; overflow:hidden; }
+  #field{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #bubble{ position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    background:#fff; border:3px solid var(--accent2); border-radius:18px; padding:6px 16px;
+    font-weight:900; font-size:18px; color:var(--ink); box-shadow:0 4px 10px rgba(0,0,0,.15);
+    white-space:nowrap; opacity:0; transition:opacity .2s; pointer-events:none; max-width:92%; }
+  #bubble.show{ opacity:1; }
+
+  #bigMsg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    pointer-events:none; }
+  #bigMsg span{ font-size:clamp(40px,13vw,92px); font-weight:900; color:#fff;
+    text-shadow:4px 4px 0 var(--accent2), 0 0 30px rgba(255,140,66,.8); opacity:0; transform:scale(.3); }
+  #bigMsg.pop span{ animation:bigpop 1.4s ease forwards; }
+  @keyframes bigpop{ 0%{opacity:0;transform:scale(.3) rotate(-8deg)} 25%{opacity:1;transform:scale(1.15) rotate(4deg)}
+    40%{transform:scale(1) rotate(0)} 80%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.1)} }
+
+  /* コントロール（ゲージ） */
+  #controls{ width:100%; background:rgba(255,255,255,.95); padding:12px 14px 18px;
+    box-shadow:0 -6px 18px rgba(0,0,0,.12); }
+  #atbat{ display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px;
+    font-weight:900; font-size:17px; min-height:32px; flex-wrap:wrap; text-align:center; }
+  #atbat .face{ font-size:28px; }
+  #gaugeWrap{ position:relative; width:100%; height:46px; background:#e8eef6;
+    border-radius:14px; overflow:hidden; border:3px solid var(--ink); }
+  .zone{ position:absolute; top:0; bottom:0; }
+  .zone.contact{ background:#cdebff; }
+  .zone.good{ background:#9be08a; }
+  .zone.perfect{ background:var(--accent); }
+  #marker{ position:absolute; top:-4px; bottom:-4px; width:8px; background:var(--ink);
+    border-radius:4px; left:0; box-shadow:0 0 8px rgba(0,0,0,.4); }
+  #marker.flash{ background:var(--accent2); }
+  #actionBtn{ width:100%; margin-top:12px; }
+  #hint{ text-align:center; font-size:14px; color:#6a86a8; margin-top:6px; min-height:18px; }
+
+  /* しゅび：きゅうしゅ えらび */
+  #pitchPicker{ display:none; gap:6px; justify-content:center; margin-bottom:8px; flex-wrap:wrap; }
+  .pitchBtn{ font-family:inherit; font-weight:800; font-size:13px; line-height:1.2; cursor:pointer;
+    border:3px solid #cdd9e8; background:#fff; color:var(--ink); border-radius:12px; padding:6px 8px; min-width:62px;
+    box-shadow:0 3px 0 #dde6f1; }
+  .pitchBtn.sel{ border-color:var(--accent2); background:#fff3e6; box-shadow:0 3px 0 #ffd9b3; }
+  .pitchBtn:active{ transform:translateY(2px); box-shadow:none; }
+
+  .center-col{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .stat-line{ font-size:18px; font-weight:800; }
+  .trophy{ font-size:90px; animation:bob 1.4s ease-in-out infinite; }
+
+  .how li{ text-align:left; margin:8px 0 8px 22px; font-size:17px; line-height:1.5; }
+  .lineToast{ position:absolute; bottom:0; left:0; right:0; }
+
+  .vs-team{ display:flex; align-items:center; justify-content:center; gap:14px; margin:14px 0; }
+  .vs-team .e{ font-size:64px; }
+  .diff-label{ font-weight:800; color:var(--ink); font-size:15px; margin-top:4px; }
+  #diffPicker{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:8px 0 4px; }
+  .diffBtn{ font-family:inherit; cursor:pointer; border:3px solid #cdd9e8; background:#fff; color:var(--ink);
+    border-radius:14px; padding:6px 4px; min-width:74px; box-shadow:0 3px 0 #dde6f1; display:flex; flex-direction:column; align-items:center; }
+  .diffBtn .de{ font-size:24px; } .diffBtn .dn{ font-weight:800; font-size:13px; }
+  .diffBtn.sel{ border-color:var(--accent2); background:#fff3e6; box-shadow:0 3px 0 #ffd9b3; }
+  .diffBtn:active{ transform:translateY(2px); box-shadow:none; }
+  .pennant-list{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  .pennant-list .p{ background:#fff; border-radius:14px; padding:8px 10px; font-size:13px;
+    border:3px solid #e6eef7; min-width:78px; }
+  .pennant-list .p.done{ border-color:var(--grass); background:#eafbe3; }
+  .pennant-list .p.now{ border-color:var(--accent2); box-shadow:0 0 0 3px #ffe9d2; }
+  .pennant-list .p.lose{ border-color:#ff8a8a; background:#ffecec; }
+  .pennant-list .p .e{ font-size:30px; }
+  .records{ display:flex; gap:14px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .records .r{ background:#fff7e0; border-radius:14px; padding:8px 14px; font-weight:800; border:3px solid var(--accent); }
+  .records .r b{ display:block; font-size:24px; color:var(--accent2); }
+  .topbar{ position:absolute; top:10px; left:10px; }
+  .muteBtn{ position:absolute; top:10px; right:10px; background:#fff; border:3px solid var(--ink);
+    border-radius:50%; width:48px; height:48px; font-size:22px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- タイトル -->
+  <div id="titleScreen" class="screen active">
+    <div class="moko-mascot">⚾🐑</div>
+    <h1 class="logo">もこもこ<br>きゅうだん<small>やきゅうで あそぼう！</small></h1>
+    <div style="margin-top:18px">
+      <button class="btn green" onclick="goPennant()">▶ しあいを する</button><br>
+      <button class="btn blue small" onclick="showScreen('rosterScreen')">⚾ メンバー</button>
+      <button class="btn blue small" onclick="showScreen('howScreen')">❓ あそびかた</button>
+    </div>
+    <div class="records" id="titleRecords"></div>
+    <button class="muteBtn" id="muteBtn" onclick="toggleMute()">🔊</button>
+  </div>
+
+  <!-- メンバー紹介 -->
+  <div id="rosterScreen" class="screen">
+    <div class="panel">
+      <h2>⚾ もこもこ球団の なかま</h2>
+      <div class="roster" id="rosterGrid"></div>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn green small" onclick="openEditor()">✏️ なまえや つよさを へんしゅう</button>
+      <button class="btn small" onclick="showScreen('titleScreen')">もどる</button>
+    </div>
+  </div>
+
+  <!-- メンバー編集 -->
+  <div id="editScreen" class="screen">
+    <div class="panel" style="max-width:600px">
+      <h2>✏️ チームを へんしゅう</h2>
+      <div style="font-size:13px; color:#6a86a8; margin-bottom:8px">なまえ・かお（絵文字）・パワー・ミート（ミートが たかいほど あたりやすい）を かえられるよ</div>
+      <div id="editList" class="edit-list"></div>
+      <div style="margin-top:12px">
+        <button class="btn green small" onclick="saveEditor()">💾 ほぞんして もどる</button>
+        <button class="btn blue small" onclick="doResetTeam()">↩ さいしょに もどす</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- あそびかた -->
+  <div id="howScreen" class="screen">
+    <div class="panel" style="text-align:left">
+      <h2 style="text-align:center">❓ あそびかた</h2>
+      <ul class="how">
+        <li>⚾ <b>うつとき（こうげき）</b>：うごく バーが まんなかの <span style="color:#e8731f">きいろ</span> に きたら ボタン！ ぴったりだと <b>ホームラン</b>！</li>
+        <li>🌀 <b>へんかきゅうに ちゅうい</b>：あいては ➡️ストレート・⚡はやいボール・🌀カーブ・🎈スローボール を なげてくる。カーブは バーの うごきかたが かわるよ！</li>
+        <li>🥎 <b>なげるとき（しゅび）</b>：じぶんが なげる きゅうしゅを えらべる！ バーを まんなかで とめると あいてを アウトに できる。</li>
+        <li>🌱 <b>つよさ</b>：あいての つよさを 4だんかい（やさしい〜さいきょう）から えらべるよ。</li>
+        <li>3つ アウトを とったら こうたい。3かい たたかって てんすうの おおい ほうが かち！4チームに かって <b>ゆうしょう</b>🏆</li>
+      </ul>
+      <div style="text-align:center; font-size:13px; color:#6a86a8">スペースキー か クリック／タップで バーを とめられるよ</div>
+    </div>
+    <button class="btn small" style="margin-top:14px" onclick="showScreen('titleScreen')">もどる</button>
+  </div>
+
+  <!-- 対戦相手 紹介 -->
+  <div id="pennantScreen" class="screen">
+    <div class="panel">
+      <h2>🏆 リーグせん</h2>
+      <div class="diff-label">あいての つよさ を えらぼう</div>
+      <div id="diffPicker"></div>
+      <div class="pennant-list" id="pennantList"></div>
+      <div class="vs-team" id="vsBox"></div>
+      <div id="vsTalk" style="font-weight:800; color:var(--ink); min-height:24px"></div>
+      <button class="btn green" id="vsStartBtn" onclick="startMatch()">▶ しあい かいし！</button>
+    </div>
+    <button class="btn small" style="margin-top:12px" onclick="showScreen('titleScreen')">タイトルへ</button>
+  </div>
+
+  <!-- 試合 -->
+  <div id="gameScreen" class="screen">
+    <div id="scoreboard">
+      <div class="tm"><span style="font-size:20px">🐑</span><span class="runs" id="sbMine">0</span><span>もこもこ</span></div>
+      <div id="inningBox"><b id="sbInning">1かい</b><br><span id="sbHalf">おもて</span></div>
+      <div class="tm"><span id="sbOpp">あいて</span><span class="runs" id="sbOppRuns">0</span><span id="sbOppEmoji">🐱</span></div>
+    </div>
+    <div id="bso">
+      <span>アウト</span>
+      <span><i class="dot" id="out0"></i><i class="dot" id="out1"></i></span>
+      <span style="margin-left:10px">ランナー</span>
+      <span><i class="dot" id="base1"></i><i class="dot" id="base2"></i><i class="dot" id="base3"></i></span>
+    </div>
+    <div id="fieldWrap">
+      <canvas id="field"></canvas>
+      <div id="bubble"></div>
+      <div id="bigMsg"><span></span></div>
+    </div>
+    <div id="controls">
+      <div id="atbat"></div>
+      <div id="pitchPicker"></div>
+      <div id="gaugeWrap">
+        <div class="zone contact" id="zContact"></div>
+        <div class="zone good" id="zGoodL"></div>
+        <div class="zone perfect" id="zPerfect"></div>
+        <div class="zone good" id="zGoodR"></div>
+        <div id="marker"></div>
+      </div>
+      <div id="hint"></div>
+      <button class="btn green" id="actionBtn">バットを ふる！</button>
+    </div>
+  </div>
+
+  <!-- 試合結果 -->
+  <div id="resultScreen" class="screen">
+    <div class="center-col" id="resultBox"></div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   もこもこ球団 〜やきゅうであそぼう！〜
+   ぜんぶ 1ファイル / HTML+CSS+JS だけ
+========================================================= */
+
+// ---------- データ：もこもこ球団（デフォルト）----------
+// power=ながうち, meet=ミート(ゾーンのひろさ), face=かお, talk=セリフ
+const DEFAULT_TEAM = [
+  {n:1, name:'みっくん',  pos:'ピッチャー',   abbr:'P',  face:'😎', power:6, meet:6, talk:'まかせて！'},
+  {n:2, name:'あお',      pos:'キャッチャー', abbr:'C',  face:'🧢', power:5, meet:7, talk:'いくよー！'},
+  {n:3, name:'みーくん',  pos:'セカンド',     abbr:'2B', face:'⚡', power:5, meet:8, talk:'すばやく いくよ'},
+  {n:4, name:'はやちゃん',pos:'ライト',       abbr:'RF', face:'🔥', power:10,meet:6, talk:'どっかーん！'},
+  {n:5, name:'りくくん',  pos:'ファースト',   abbr:'1B', face:'💪', power:8, meet:5, talk:'ぼくにまかせろ'},
+  {n:6, name:'そうちゃん',pos:'サード',       abbr:'3B', face:'😆', power:7, meet:6, talk:'いっくぞー'},
+  {n:7, name:'かんちゃん',pos:'センター',     abbr:'CF', face:'🌟', power:6, meet:7, talk:'がんばる！'},
+  {n:8, name:'ゆいちゃん',pos:'ショート',     abbr:'SS', face:'🎀', power:4, meet:8, talk:'えいっ'},
+  {n:9, name:'のんちゃん',pos:'レフト',       abbr:'LF', face:'🐰', power:5, meet:7, talk:'たのしい！'},
+];
+// じっさいに つかうチーム（編集して localStorage に ほぞん できる）
+let TEAM = loadTeam();
+function loadTeam(){
+  try{
+    const t=JSON.parse(localStorage.getItem('mokomoko_team_v1'));
+    if(Array.isArray(t) && t.length===9) return t.map((p,i)=>({
+      n:i+1, pos:DEFAULT_TEAM[i].pos, abbr:DEFAULT_TEAM[i].abbr,
+      name:(p.name||DEFAULT_TEAM[i].name).slice(0,8),
+      face:(p.face||DEFAULT_TEAM[i].face),
+      power:clampStat(p.power, DEFAULT_TEAM[i].power),
+      meet:clampStat(p.meet, DEFAULT_TEAM[i].meet),
+      talk:(p.talk||DEFAULT_TEAM[i].talk).slice(0,12),
+    }));
+  }catch(e){}
+  return DEFAULT_TEAM.map(p=>({...p}));
+}
+function clampStat(v,def){ v=parseInt(v,10); if(isNaN(v)) return def; return Math.max(1,Math.min(10,v)); }
+function saveTeam(){ try{ localStorage.setItem('mokomoko_team_v1', JSON.stringify(TEAM)); }catch(e){} }
+function resetTeam(){ TEAM=DEFAULT_TEAM.map(p=>({...p})); saveTeam(); }
+
+// ---------- データ：あいてチーム（だんだん つよく）----------
+const OPPONENTS = [
+  {name:'にゃんこだん',   emoji:'🐱', color:'#ff9ec4', skill:0.80, talk:'よろしくニャ〜'},
+  {name:'わんわんズ',     emoji:'🐶', color:'#ffb347', skill:0.95, talk:'まけないワン！'},
+  {name:'ぴょんちゃーず', emoji:'🐰', color:'#9ad86b', skill:1.10, talk:'ぴょんぴょん いくよ'},
+  {name:'がおがおぐん',   emoji:'🦁', color:'#ff8c42', skill:1.28, talk:'がおー！ さいきょうだ'},
+];
+const OPP_NAMES = ['キャプテン','エース','スラッガー','チャンス','クリーンナップ','ラッキー','スピード','パワフル','ベテラン'];
+
+// ---------- データ：むずかしさ（4だんかい）----------
+// mult=あいての つよさ倍率, speed=ゲージの はやさ倍率, zone=あたり判定の ひろさ倍率(小さいほどムズ)
+const DIFFICULTY = [
+  {key:'easy',   name:'やさしい',   emoji:'🌱', mult:0.72, speed:0.85, zone:1.30, talk:'はじめてでも あんしん'},
+  {key:'normal', name:'ふつう',     emoji:'⚾', mult:1.00, speed:1.05, zone:1.00, talk:'ちょうど いいよ'},
+  {key:'hard',   name:'つよい',     emoji:'🔥', mult:1.30, speed:1.28, zone:0.78, talk:'けっこう むずかしい！'},
+  {key:'max',    name:'さいきょう', emoji:'👑', mult:1.65, speed:1.55, zone:0.60, talk:'プロきゅうだん きぶん'},
+];
+let diffIdx = loadDiff();
+function loadDiff(){ const v=parseInt(localStorage.getItem('mokomoko_diff_v1'),10); return (v>=0&&v<DIFFICULTY.length)?v:1; }
+function saveDiff(){ try{ localStorage.setItem('mokomoko_diff_v1', String(diffIdx)); }catch(e){} }
+
+// ---------- データ：きゅうしゅ（へんかきゅう）----------
+// spd=ゲージはやさ倍率, curve=まがり具合(0=まっすぐ,1=サインカーブ), w=ゾーンはば倍率, color=ボールの色
+const PITCHES = [
+  {key:'straight', name:'ストレート',   cry:'ストレート！',   spd:1.00, curve:0,   w:1.00, color:'#2b3a55', emoji:'➡️'},
+  {key:'fast',     name:'はやいボール', cry:'はやいっ！⚡',  spd:1.55, curve:0,   w:0.95, color:'#ff3b3b', emoji:'⚡'},
+  {key:'curve',    name:'カーブ',       cry:'カーブ！🌀',    spd:1.02, curve:1,   w:0.88, color:'#1f7fe0', emoji:'🌀'},
+  {key:'slow',     name:'スローボール', cry:'ふわ〜り',       spd:0.60, curve:0.6, w:1.05, color:'#2a9a2a', emoji:'🎈'},
+];
+// むずかしさが あがるほど へんかきゅうの わりあいが ふえる
+function pickPitch(){
+  const d=DIFFICULTY[diffIdx].key;
+  let weights;
+  if(d==='easy')      weights=[78,6,10,6];
+  else if(d==='normal')weights=[55,15,20,10];
+  else if(d==='hard')  weights=[38,24,28,10];
+  else                 weights=[26,30,34,10];
+  const sum=weights.reduce((a,b)=>a+b,0); let r=Math.random()*sum;
+  for(let i=0;i<weights.length;i++){ if(r<weights[i]) return PITCHES[i]; r-=weights[i]; }
+  return PITCHES[0];
+}
+
+// ---------- ゲーム状態 ----------
+let S = {};
+function freshMatchState(){
+  return {
+    inning:1, half:'top',      // top=もこもこ攻撃, bottom=あいて攻撃
+    outs:0, bases:[null,null,null],
+    mine:0, opp:0,
+    myBatter:0, oppBatter:0,
+    maxInning:3, over:false,
+  };
+}
+let progress = loadProgress();
+let curOpp = 0;          // いまの対戦あいて index
+let oppLineSkill = 1;
+
+// ---------- セーブ（localStorage） ----------
+function loadProgress(){
+  try{
+    const p = JSON.parse(localStorage.getItem('mokomoko_v1'));
+    if(p) return p;
+  }catch(e){}
+  return { champ:0, hr:0, wins:0, beaten:[false,false,false,false] };
+}
+function saveProgress(){ try{ localStorage.setItem('mokomoko_v1', JSON.stringify(progress)); }catch(e){} }
+
+// ---------- 画面遷移 ----------
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ---------- オーディオ（WebAudioで かんたん こうかおん） ----------
+let actx=null, muted=false;
+function initAudio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); }
+function beep(freq, dur, type='sine', vol=0.2, slideTo=null){
+  if(!actx||muted) return;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.value=freq;
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, actx.currentTime+dur);
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime+dur);
+}
+function noise(dur, vol=0.3){
+  if(!actx||muted) return;
+  const n=Math.floor(actx.sampleRate*dur), buf=actx.createBuffer(1,n,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=actx.createBufferSource(); src.buffer=buf;
+  const g=actx.createGain(); g.gain.value=vol;
+  src.connect(g); g.connect(actx.destination); src.start();
+}
+const SFX={
+  click(){ beep(620,0.07,'square',0.15); },
+  swing(){ noise(0.12,0.18); },
+  hit(){ beep(880,0.12,'square',0.25,1200); },
+  out(){ beep(300,0.25,'sawtooth',0.2,120); },
+  homerun(){ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,0.18,'square',0.25),i*90)); setTimeout(()=>cheer(),300); },
+  cheer(){ cheer(); },
+  strike(){ beep(440,0.1,'triangle',0.2,660); },
+  win(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.3,'triangle',0.25),i*180)); },
+  pitchCall(p){
+    if(p.key==='fast') beep(900,0.12,'square',0.18,1500);
+    else if(p.key==='curve'){ beep(700,0.18,'sine',0.18,420); }
+    else if(p.key==='slow') beep(500,0.22,'sine',0.16,360);
+  },
+};
+function cheer(){ if(!actx||muted)return; for(let i=0;i<3;i++) setTimeout(()=>noise(0.4,0.12),i*120); }
+function toggleMute(){ muted=!muted; document.getElementById('muteBtn').textContent=muted?'🔇':'🔊'; if(!muted){initAudio(); SFX.click();} }
+
+// ---------- タイトルの記録表示 ----------
+function refreshTitleRecords(){
+  const el=document.getElementById('titleRecords');
+  el.innerHTML =
+    `<div class="r">ゆうしょう<b>${progress.champ}</b>かい</div>`+
+    `<div class="r">ホームラン<b>${progress.hr}</b>ぼん</div>`+
+    `<div class="r">かち<b>${progress.wins}</b>かい</div>`;
+}
+
+// ---------- メンバー紹介 ----------
+function renderRoster(){
+  const g=document.getElementById('rosterGrid'); g.innerHTML='';
+  TEAM.forEach(p=>{
+    const pw = '★'.repeat(Math.max(1,Math.round(p.power/2)));
+    const mt = '★'.repeat(Math.max(1,Math.round(p.meet/2)));
+    g.innerHTML += `<div class="card"><div class="num">${p.n}</div>
+      <div class="face">${p.face}</div>
+      <div class="nm">${p.name}</div>
+      <div class="pos">${p.pos}</div>
+      <div class="stats">パ <span class="star">${pw}</span><br>ミ <span class="star">${mt}</span></div></div>`;
+  });
+}
+
+// ---------- メンバー編集 ----------
+function openEditor(){ SFX.click(); renderEditor(); showScreen('editScreen'); }
+function renderEditor(){
+  const el=document.getElementById('editList'); el.innerHTML='';
+  TEAM.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='edit-row';
+    row.innerHTML=
+      `<div class="er-num">${p.n}</div>
+       <input class="er-face" data-i="${i}" data-k="face" value="${p.face}" maxlength="4" inputmode="text">
+       <input class="er-name" data-i="${i}" data-k="name" value="${p.name.replace(/"/g,'')}" maxlength="8" placeholder="なまえ">
+       <div class="er-pos">${p.pos}</div>
+       <div class="er-stat">
+         <span>パワー</span>
+         <button class="stepBtn" data-i="${i}" data-k="power" data-d="-1">−</button>
+         <b data-v="power-${i}">${p.power}</b>
+         <button class="stepBtn" data-i="${i}" data-k="power" data-d="1">＋</button>
+       </div>
+       <div class="er-stat">
+         <span>ミート</span>
+         <button class="stepBtn" data-i="${i}" data-k="meet" data-d="-1">−</button>
+         <b data-v="meet-${i}">${p.meet}</b>
+         <button class="stepBtn" data-i="${i}" data-k="meet" data-d="1">＋</button>
+       </div>`;
+    el.appendChild(row);
+  });
+  // にゅうりょく（なまえ・かお）
+  el.querySelectorAll('.er-name,.er-face').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const i=+inp.getAttribute('data-i'), k=inp.getAttribute('data-k');
+      let v=inp.value; if(k==='name') v=v.slice(0,8); else v=v.slice(0,4);
+      TEAM[i][k]=v;
+    });
+  });
+  // パワー／ミートの ＋−
+  el.querySelectorAll('.stepBtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const i=+btn.getAttribute('data-i'), k=btn.getAttribute('data-k'), d=+btn.getAttribute('data-d');
+      TEAM[i][k]=Math.max(1,Math.min(10,(TEAM[i][k]||1)+d));
+      el.querySelector(`[data-v="${k}-${i}"]`).textContent=TEAM[i][k];
+      SFX.click();
+    });
+  });
+}
+function saveEditor(){
+  // からの なまえは デフォルトに もどす
+  TEAM.forEach((p,i)=>{ if(!p.name||!p.name.trim()) p.name=DEFAULT_TEAM[i].name; if(!p.face||!p.face.trim()) p.face=DEFAULT_TEAM[i].face; });
+  saveTeam(); SFX.win(); renderRoster(); showScreen('rosterScreen');
+}
+function doResetTeam(){
+  if(confirm('みんな さいしょの じょうたいに もどす？')){ resetTeam(); renderEditor(); renderRoster(); SFX.click(); }
+}
+
+// ---------- リーグ画面 ----------
+function goPennant(){ initAudio(); SFX.click(); buildPennant(); showScreen('pennantScreen'); }
+function renderDiffPicker(){
+  const el=document.getElementById('diffPicker');
+  el.innerHTML = DIFFICULTY.map((d,i)=>
+    `<button class="diffBtn${i===diffIdx?' sel':''}" data-i="${i}">
+       <span class="de">${d.emoji}</span><span class="dn">${d.name}</span></button>`
+  ).join('');
+  el.querySelectorAll('.diffBtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      diffIdx=parseInt(btn.getAttribute('data-i'),10); saveDiff(); SFX.click();
+      renderDiffPicker();
+      document.getElementById('vsTalk').textContent = `${DIFFICULTY[diffIdx].emoji}${DIFFICULTY[diffIdx].name}：${DIFFICULTY[diffIdx].talk}`;
+    });
+  });
+}
+function buildPennant(){
+  renderDiffPicker();
+  // つぎの あいて＝まだ かってない いちばん てまえ
+  let next = progress.beaten.findIndex(b=>!b);
+  if(next===-1) next=0; // ぜんぶ かったら また さいしょから（くりかえし あそべる）
+  curOpp = next;
+  const list=document.getElementById('pennantList'); list.innerHTML='';
+  OPPONENTS.forEach((o,i)=>{
+    let cls = progress.beaten[i]?'done':(i===curOpp?'now':'');
+    list.innerHTML += `<div class="p ${cls}"><div class="e">${o.emoji}</div><div>${o.name}</div>
+      <div style="font-size:18px">${progress.beaten[i]?'⭐かち':(i===curOpp?'つぎ':'…')}</div></div>`;
+  });
+  const o=OPPONENTS[curOpp];
+  document.getElementById('vsBox').innerHTML =
+    `<div class="vs-team"><span class="e">🐑</span><span style="font-size:30px">VS</span><span class="e">${o.emoji}</span></div>`;
+  document.getElementById('vsTalk').textContent = `${o.name}「${o.talk}」`;
+}
+
+// ---------- 試合スタート ----------
+let GAME=null;
+function startMatch(){
+  initAudio(); SFX.click();
+  S = freshMatchState();
+  oppLineSkill = OPPONENTS[curOpp].skill * DIFFICULTY[diffIdx].mult;
+  GAME = { swinging:false, gauge:null, mode:null, locked:false, myPitch:PITCHES[0], pitch:PITCHES[0] };
+  showScreen('gameScreen');
+  resizeField();
+  updateScoreboard();
+  drawField();
+  setTimeout(()=> startHalfInning(), 400);
+}
+
+// ---------- イニング進行 ----------
+function startHalfInning(){
+  S.bases=[null,null,null]; S.outs=0;
+  updateScoreboard(); drawField();
+  if(S.half==='top'){   // もこもこ こうげき
+    setControlMode('bat');
+    showBubble(`${S.inning}かい おもて／もこもこ球団の こうげき！`);
+    setTimeout(nextBatter, 900);
+  } else {              // あいて こうげき（もこもこ しゅび）
+    setControlMode('pitch');
+    showBubble(`${S.inning}かい うら／${OPPONENTS[curOpp].name}の こうげき`);
+    setTimeout(nextOppBatter, 900);
+  }
+}
+
+function endHalfInning(){
+  stopGauge();
+  if(S.half==='top'){
+    S.half='bottom';   // おもて(もこもこ攻撃)が おわったら、かならず うら(あいて攻撃)へ
+    setTimeout(startHalfInning, 700);
+  } else {
+    if(S.inning>=S.maxInning){
+      if(S.mine!==S.opp) return finishGame();
+      S.maxInning++; // どうてん → えんちょう
+    }
+    S.inning++; S.half='top';
+    setTimeout(startHalfInning, 700);
+  }
+}
+
+// =========================================================
+//  こうげき（バッティング）
+// =========================================================
+function nextBatter(){
+  if(S.outs>=3){ return endHalfInning(); }
+  const b = TEAM[S.myBatter % 9];
+  const pitch = pickPitch();
+  GAME.pitch = pitch;
+  setBatInfo(b, pitch);
+  setupGauge(b.meet, true, pitch);
+  setMarkerColor(pitch.color);
+  setHint(`${pitch.emoji} ${pitch.name}！ まんなかで ボタン！`);
+  if(pitch.key!=='straight'){ showBubble(`あいての ${pitch.cry}`); SFX.pitchCall(pitch); }
+  GAME.actionFn = ()=> doSwing(b);
+  document.getElementById('actionBtn').textContent='バットを ふる！';
+}
+
+function doSwing(b){
+  if(GAME.locked) return; GAME.locked=true;
+  const pos = stopGauge();           // 0..100, 50がまんなか
+  SFX.swing();
+  const d = Math.abs(pos-50);
+  const g = GAME.gauge;
+  let result;
+  if(d <= g.perf){ result = powerResult(b); }              // パーフェクト → ながうち はんてい
+  else if(d <= g.good){ result = Math.random()<0.82 ? 'ヒット' : 'アウトゴロ'; } // グッド
+  else if(d <= g.cont){ result = Math.random()<0.40 ? 'ヒット' : (Math.random()<0.5?'ファウル':'アウトゴロ'); } // かする
+  else { result = Math.random()<0.20 ? 'ファウル' : 'アウトから'; }            // 大きく はずれ＝空ぶり
+  resolveBat(b, result);
+}
+function powerResult(b){
+  // パワーが たかいほど ホームランが でやすい
+  const r=Math.random()*12;
+  if(r < b.power*0.62) return 'ホームラン';
+  if(r < b.power*0.62+3) return 'スリーベース';
+  return 'ツーベース';
+}
+
+function resolveBat(b, result){
+  if(result==='ファウル'){
+    showBubble('ファウル！ もういちど');
+    SFX.click();
+    GAME.locked=false;
+    setTimeout(()=>{ setupGauge(b.meet,true,GAME.pitch); setMarkerColor(GAME.pitch.color); }, 600);
+    return;
+  }
+  if(result==='アウトから' || result==='アウトゴロ'){
+    S.outs++;
+    SFX.out();
+    flyBallAnim(result==='アウトゴロ'?'ground':'fly', ()=>{
+      showBubble(result==='アウトゴロ'?`${b.name}…ゴロで アウト！`:`${b.name}…とられた！`);
+      animateBigOrNext(()=>{ GAME.locked=false; S.myBatter++; if(S.outs>=3){ outChangeMsg(); } else nextBatter(); });
+    });
+    return;
+  }
+  // ヒットけい
+  let runs=0, baseAdv=1, batterTo=0;
+  if(result==='ホームラン'){ baseAdv=4; }
+  else if(result==='スリーベース'){ baseAdv=3; batterTo=2; }
+  else if(result==='ツーベース'){ baseAdv=2; batterTo=1; }
+  else { baseAdv=1; batterTo=0; }
+
+  hitBallAnim(result, ()=>{
+    runs = advanceRunners(baseAdv, batterTo, true, b);
+    S.mine += runs;
+    updateScoreboard(); drawField();
+    if(result==='ホームラン'){
+      progress.hr++; saveProgress(); refreshTitleRecords();
+      SFX.homerun();
+      bigMessage(runs>=4?'まんるい ホームラン！':'ホームラン！');
+      fireworks();
+      showBubble(`${b.face} ${b.name}「${b.talk}」 ${runs}てん！`);
+    } else {
+      SFX.hit();
+      const label = result==='スリーベース'?'スリーベースヒット！':result==='ツーベース'?'ツーベースヒット！':'ヒット！';
+      bigMessage(label);
+      showBubble(runs>0?`${b.name}の ${label} ${runs}てん！`:`${b.name}の ${label}`);
+      if(runs>0) cheer();
+    }
+    animateBigOrNext(()=>{ GAME.locked=false; S.myBatter++; nextBatter(); });
+  });
+}
+
+// =========================================================
+//  しゅび（ピッチング）
+// =========================================================
+function nextOppBatter(){
+  if(S.outs>=3){ return endHalfInning(); }
+  const name = OPP_NAMES[S.oppBatter % 9];
+  const o = OPPONENTS[curOpp];
+  const pitch = (GAME.myPitch || PITCHES[0]);   // プレイヤーが えらんだ きゅうしゅ
+  GAME.pitch = pitch;
+  setPitchInfo(name,o,pitch);
+  setupGauge(6, false, pitch);
+  setMarkerColor(pitch.color);
+  setHint(`${pitch.emoji}${pitch.name}を まんなかで ストライク！`);
+  GAME.actionFn = ()=> doPitch(name);
+  document.getElementById('actionBtn').textContent='ボールを なげる！';
+  renderPitchPicker();
+}
+
+function doPitch(name){
+  if(GAME.locked) return; GAME.locked=true;
+  const pos=stopGauge();
+  SFX.swing();
+  const d=Math.abs(pos-50);
+  const g=GAME.gauge;
+  const sk=oppLineSkill;
+  // d が ちいさいほど いいボール。skが たかい あいてほど うちかえす
+  let quality;
+  if(d<=g.perf) quality='great'; else if(d<=g.good) quality='ok'; else quality='bad';
+  let result;
+  const roll=Math.random();
+  if(quality==='great'){
+    result = roll < (0.80/sk) ? 'アウト' : (roll<0.93/sk?'ヒット':'ロングヒット');
+  } else if(quality==='ok'){
+    result = roll < (0.52/sk) ? 'アウト' : (roll< (0.52/sk)+0.34 ?'ヒット':'ロングヒット');
+  } else {
+    result = roll < (0.20/sk) ? 'アウト' : (roll< (0.20/sk)+0.42 ?'ヒット':'ロングヒット');
+  }
+  resolvePitch(name,result,quality);
+}
+
+function resolvePitch(name,result,quality){
+  const o=OPPONENTS[curOpp];
+  if(result==='アウト'){
+    S.outs++;
+    SFX.out();
+    flyBallAnim('fly',()=>{
+      showBubble(quality==='great'?'みっくん ナイスピッチ！ アウト！':'アウト！');
+      animateBigOrNext(()=>{ GAME.locked=false; if(S.outs>=3) outChangeMsg(); else { S.oppBatter++; nextOppBatter(); } });
+    },true);
+    return;
+  }
+  // あいての ヒット
+  let baseAdv = 1;
+  if(result==='ロングヒット') baseAdv = Math.random()<0.3?4:2; // たまに あいても ホームラン
+  hitBallAnim(result,()=>{
+    const runs = advanceRunners(baseAdv, baseAdv>=4?4:(baseAdv-1), false, null);
+    S.opp += runs;
+    updateScoreboard(); drawField();
+    if(baseAdv>=4){ SFX.homerun(); bigMessage('あいての ホームラン…'); showBubble(`${o.emoji}${name}に うたれた！ ${runs}てん`); }
+    else { SFX.hit(); showBubble(runs>0?`${o.emoji}${name}の ヒット… ${runs}てん`:`${o.emoji}${name}の ヒット`); }
+    animateBigOrNext(()=>{ GAME.locked=false; S.oppBatter++; nextOppBatter(); });
+  },true);
+}
+
+// ---------- ランナー進塁・得点 ----------
+// adv: 打者ふくめ いくつ すすむか（1=ヒット,2=ツーベース,3=スリーベース,4=ホームラン）
+// batterTo: 打者がどこへ（0=1塁,1=2塁,2=3塁,3=ホーム）→ index
+function advanceRunners(adv, batterTo, mine, b){
+  let runs=0;
+  const occupant = mine ? (b?{face:b.face}:{face:'⚾'}) : {face:OPPONENTS[curOpp].emoji};
+  // 既存ランナーを すすめる
+  const nb=[null,null,null];
+  for(let i=2;i>=0;i--){
+    if(S.bases[i]){
+      const dest=i+adv;
+      if(dest>=3){ runs++; }
+      else nb[dest]=S.bases[i];
+    }
+  }
+  // 打者
+  if(adv>=4){ runs++; } // ホームラン：打者もかえる
+  else { nb[batterTo]=occupant; }
+  S.bases=nb;
+  return runs;
+}
+
+// ---------- アウトチェンジ メッセージ ----------
+function outChangeMsg(){
+  showBubble('スリーアウト！ こうたい');
+  SFX.strike();
+  setTimeout(endHalfInning, 900);
+}
+
+// =========================================================
+//  ゲージ（共通）
+// =========================================================
+let gaugeRAF=null;
+function setupGauge(meet, isBat, pitch){
+  const diff=DIFFICULTY[diffIdx];
+  pitch = pitch || PITCHES[0];
+  // ゾーンの ひろさ：むずかしさ・きゅうしゅ・ミートで かわる（小さいほどムズ）
+  const zScale = diff.zone * pitch.w;
+  const perfW = (isBat ? (4.0 + (meet-6)*0.45) : 4.0) * zScale;   // %
+  const goodW = (isBat ? 8.5 : 7.5) * zScale;
+  const contW = 13 * zScale;
+  const mid=50;
+  const z=(id)=>document.getElementById(id);
+  z('zPerfect').style.left=(mid-perfW/2)+'%'; z('zPerfect').style.width=perfW+'%';
+  z('zGoodL').style.left=(mid-perfW/2-goodW)+'%'; z('zGoodL').style.width=goodW+'%';
+  z('zGoodR').style.left=(mid+perfW/2)+'%'; z('zGoodR').style.width=goodW+'%';
+  z('zContact').style.left=(mid-perfW/2-goodW-contW)+'%'; z('zContact').style.width=(goodW*2+perfW+contW*2)+'%';
+  // ばねの はやさ（1フレームあたりの 位相のすすみ）
+  const baseInc = 0.072;
+  const inc = baseInc * diff.speed * pitch.spd * (1 + S.inning*0.03);
+  GAME.gauge={
+    a: Math.random()*Math.PI,   // スタート位置を ランダムに
+    inc, curve: pitch.curve, pos:50,
+    perf: perfW/2,              // |pos-50| の しきい値
+    good: perfW/2+goodW,
+    cont: perfW/2+goodW+contW,
+  };
+  GAME.locked=false;
+  startGauge();
+}
+// 位相 a から マーカー位置(0..100)を もとめる。curve=0:三角波(等速) / curve=1:サイン波(まんなかで速い)
+function gaugePos(g){
+  const a=g.a;
+  // 三角波 0..1
+  const p=a/Math.PI, frac=p-Math.floor(p);
+  const tri=(Math.floor(p)%2===0)?frac:1-frac;
+  if(g.curve<=0) return tri*100;
+  const sine=(Math.sin(a-Math.PI/2)+1)/2;   // 0..1（サイン）
+  const mix=tri*(1-g.curve)+sine*g.curve;
+  return mix*100;
+}
+function startGauge(){
+  stopGauge();
+  const m=document.getElementById('marker');
+  function loop(){
+    const g=GAME.gauge; if(!g) return;
+    g.a += g.inc;
+    g.pos = gaugePos(g);
+    m.style.left='calc('+g.pos+'% - 4px)';
+    gaugeRAF=requestAnimationFrame(loop);
+  }
+  gaugeRAF=requestAnimationFrame(loop);
+}
+function stopGauge(){
+  if(gaugeRAF){ cancelAnimationFrame(gaugeRAF); gaugeRAF=null; }
+  return GAME.gauge?GAME.gauge.pos:50;
+}
+
+// ---------- コントロールUI ----------
+function setControlMode(mode){
+  GAME.mode=mode;
+  // しゅびのときだけ きゅうしゅ えらびを ひょうじ
+  document.getElementById('pitchPicker').style.display = (mode==='pitch')?'flex':'none';
+}
+function setBatInfo(b, pitch){
+  document.getElementById('atbat').innerHTML =
+    `<span class="face">${b.face}</span> ${b.n}ばん ${b.name}（${b.pos}）`;
+}
+function setPitchInfo(name,o,pitch){
+  const p=TEAM[0]; // ピッチャー（1ばん）
+  document.getElementById('atbat').innerHTML =
+    `<span class="face">${p.face}</span> ${p.name} とうきゅう ▶ あいて：${o.emoji}${name}`;
+}
+function setHint(t){ document.getElementById('hint').textContent=t; }
+function setMarkerColor(c){ const m=document.getElementById('marker'); m.style.background=c; m.style.boxShadow='0 0 10px '+c; }
+
+// しゅび：なげる きゅうしゅを えらぶ
+function renderPitchPicker(){
+  const el=document.getElementById('pitchPicker');
+  el.innerHTML = PITCHES.map(p=>
+    `<button class="pitchBtn${GAME.myPitch&&GAME.myPitch.key===p.key?' sel':''}" data-k="${p.key}">${p.emoji}<br>${p.name.replace('ボール','')}</button>`
+  ).join('');
+  el.querySelectorAll('.pitchBtn').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(GAME.locked) return;
+      const k=btn.getAttribute('data-k');
+      GAME.myPitch=PITCHES.find(p=>p.key===k)||PITCHES[0];
+      SFX.click();
+      // えらんだ きゅうしゅで ゲージを はりなおし
+      setupGauge(6,false,GAME.myPitch);
+      setMarkerColor(GAME.myPitch.color);
+      setHint(`${GAME.myPitch.emoji}${GAME.myPitch.name}を まんなかで ストライク！`);
+      renderPitchPicker();
+    });
+  });
+}
+
+// アクションボタン＆キー＆タップ
+function triggerAction(){
+  if(!GAME||!GAME.actionFn||GAME.locked) return;
+  GAME.actionFn();
+}
+document.getElementById('actionBtn').addEventListener('click', ()=>{ initAudio(); triggerAction(); });
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); if(document.getElementById('gameScreen').classList.contains('active')){ initAudio(); triggerAction(); } }
+});
+document.getElementById('fieldWrap').addEventListener('pointerdown', e=>{
+  if(document.getElementById('gameScreen').classList.contains('active')){ initAudio(); triggerAction(); }
+});
+
+// ---------- スコアボード ----------
+function updateScoreboard(){
+  document.getElementById('sbMine').textContent=S.mine;
+  document.getElementById('sbOppRuns').textContent=S.opp;
+  document.getElementById('sbInning').textContent=S.inning+'かい';
+  document.getElementById('sbHalf').textContent= S.half==='top'?'おもて':'うら';
+  const o=OPPONENTS[curOpp];
+  document.getElementById('sbOpp').textContent=o.name;
+  document.getElementById('sbOppEmoji').textContent=o.emoji;
+  for(let i=0;i<2;i++) document.getElementById('out'+i).className='dot'+(S.outs>i?' on-out':'');
+  for(let i=0;i<3;i++) document.getElementById('base'+(i+1)).className='dot'+(S.bases[i]?' on-base':'');
+}
+
+// ---------- メッセージ ----------
+let bubbleTO=null;
+function showBubble(t){
+  const b=document.getElementById('bubble');
+  b.textContent=t; b.classList.add('show');
+  clearTimeout(bubbleTO); bubbleTO=setTimeout(()=>b.classList.remove('show'),2200);
+}
+let bigActive=false;
+function bigMessage(t){
+  const m=document.getElementById('bigMsg'); m.querySelector('span').textContent=t;
+  m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+  bigActive=true; setTimeout(()=>bigActive=false,1400);
+}
+function animateBigOrNext(fn){ setTimeout(fn, bigActive?1200:600); }
+
+// =========================================================
+//  Canvas：やきゅうじょう
+// =========================================================
+const cv=document.getElementById('field'); const ctx=cv.getContext('2d');
+let FW=0,FH=0;
+function resizeField(){
+  const wrap=document.getElementById('fieldWrap');
+  const r=wrap.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  FW=r.width; FH=r.height;
+  cv.width=FW*dpr; cv.height=FH*dpr; cv.style.width=FW+'px'; cv.style.height=FH+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', ()=>{ if(document.getElementById('gameScreen').classList.contains('active')){ resizeField(); drawField(); } });
+
+function diamondPts(){
+  // ホーム下中央、ダイヤモンドを上向きに
+  const cx=FW/2, homeY=FH*0.86, size=Math.min(FW,FH)*0.40;
+  return {
+    home:{x:cx, y:homeY},
+    first:{x:cx+size, y:homeY-size},
+    second:{x:cx, y:homeY-size*2},
+    third:{x:cx-size, y:homeY-size},
+    pitch:{x:cx, y:homeY-size},
+    cx, homeY, size
+  };
+}
+function drawField(){
+  if(!FW) return;
+  ctx.clearRect(0,0,FW,FH);
+  // 空
+  let sky=ctx.createLinearGradient(0,0,0,FH*0.4);
+  sky.addColorStop(0,'#bfeaff'); sky.addColorStop(1,'#e8f8ff');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,FW,FH);
+  // 芝
+  let gr=ctx.createLinearGradient(0,FH*0.2,0,FH);
+  gr.addColorStop(0,'#79cf57'); gr.addColorStop(1,'#4fa235');
+  ctx.fillStyle=gr; ctx.fillRect(0,FH*0.18,FW,FH);
+  // しまもよう
+  ctx.save(); ctx.globalAlpha=0.08; ctx.fillStyle='#fff';
+  for(let i=0;i<8;i++){ ctx.beginPath(); ctx.moveTo(FW/2,FH*0.86);
+    ctx.lineTo(FW/2 - FW*0.7 + i*FW*0.2, FH*0.18); ctx.lineTo(FW/2 - FW*0.7 + (i+1)*FW*0.2, FH*0.18);
+    ctx.closePath(); if(i%2===0) ctx.fill(); }
+  ctx.restore();
+
+  const D=diamondPts();
+  // 内野の土
+  ctx.fillStyle='#e0a064';
+  ctx.beginPath();
+  ctx.moveTo(D.home.x,D.home.y); ctx.lineTo(D.first.x,D.first.y);
+  ctx.lineTo(D.second.x,D.second.y); ctx.lineTo(D.third.x,D.third.y);
+  ctx.closePath(); ctx.fill();
+  // ベースライン
+  ctx.strokeStyle='#fff'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(D.home.x,D.home.y); ctx.lineTo(D.first.x,D.first.y);
+  ctx.lineTo(D.second.x,D.second.y); ctx.lineTo(D.third.x,D.third.y); ctx.closePath(); ctx.stroke();
+  // ベース（白い四角）
+  drawBase(D.home.x,D.home.y);
+  drawBase(D.first.x,D.first.y, S.bases&&S.bases[0]);
+  drawBase(D.second.x,D.second.y, S.bases&&S.bases[1]);
+  drawBase(D.third.x,D.third.y, S.bases&&S.bases[2]);
+  // マウンド
+  ctx.fillStyle='#d9954f'; ctx.beginPath(); ctx.arc(D.pitch.x,D.pitch.y,Math.min(FW,FH)*0.05,0,7); ctx.fill();
+
+  // ピッチャー（みっくん）と バッター
+  drawMoko(D.pitch.x, D.pitch.y-6, '😎', '#fff');
+  if(S.half==='top'){ // もこもこ攻撃 → バッターは もこもこ
+    const b=TEAM[S.myBatter%9];
+    drawMoko(D.home.x-26, D.home.y-4, b.face, '#fff');
+  } else {            // あいて攻撃 → バッターは あいて
+    drawMoko(D.home.x-26, D.home.y-4, OPPONENTS[curOpp].emoji, OPPONENTS[curOpp].color);
+  }
+  // キャッチャー（あお）
+  drawMoko(D.home.x+4, D.home.y+18, '🧢', '#fff', 0.8);
+
+  // ランナー（ベース上）
+  const basePos=[D.first,D.second,D.third];
+  for(let i=0;i<3;i++) if(S.bases&&S.bases[i]) drawMoko(basePos[i].x, basePos[i].y-14, S.bases[i].face, '#fff', 0.85);
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+function drawBase(x,y,occupied){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4);
+  ctx.fillStyle = occupied?'#ffd23f':'#fff';
+  const s=Math.min(FW,FH)*0.035; ctx.fillRect(-s/2,-s/2,s,s);
+  ctx.strokeStyle='#cfa'; ctx.lineWidth=1; ctx.strokeRect(-s/2,-s/2,s,s);
+  ctx.restore();
+}
+function drawMoko(x,y,face,color,scale=1){
+  const r=Math.min(FW,FH)*0.045*scale;
+  ctx.save();
+  // もこもこボディ
+  ctx.fillStyle=color||'#fff';
+  ctx.strokeStyle='rgba(126,200,255,.9)'; ctx.lineWidth=2;
+  ctx.beginPath();
+  const bumps=7;
+  for(let i=0;i<=bumps;i++){
+    const a=Math.PI*2*i/bumps;
+    const rr=r*(i%2?1:0.82);
+    const px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr*0.9;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // かお
+  ctx.font=(r*1.1)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(face, x, y);
+  ctx.restore();
+}
+
+// ---------- ボール／打球アニメ ----------
+function hitBallAnim(result, done, isOpp){
+  const D=diamondPts();
+  let far=0.9; if(result==='ホームラン'||result==='ロングヒット') far=1.5;
+  else if(result==='スリーベース') far=1.2; else if(result==='ツーベース') far=1.0; else far=0.7;
+  const angle = (Math.random()*0.8-0.4) - Math.PI/2;
+  const tx=D.home.x+Math.cos(angle)*FW*far, ty=D.home.y+Math.sin(angle)*FH*far;
+  animateBall(D.home.x,D.home.y-10,tx,ty, far>1.1, done);
+}
+function flyBallAnim(kind, done){
+  const D=diamondPts();
+  let tx,ty;
+  if(kind==='ground'){ tx=D.home.x+(Math.random()*2-1)*FW*0.3; ty=D.home.y-FH*0.18; }
+  else { const a=-Math.PI/2+(Math.random()*0.7-0.35); tx=D.home.x+Math.cos(a)*FW*0.55; ty=D.home.y+Math.sin(a)*FH*0.55; }
+  animateBall(D.home.x,D.home.y-10,tx,ty,false,done);
+}
+let ballRAF=null;
+function animateBall(x0,y0,x1,y1,high,done){
+  const start=performance.now(), dur=high?760:560;
+  drawField();
+  function loop(t){
+    const k=Math.min(1,(t-start)/dur);
+    drawField();
+    const x=lerp(x0,x1,k);
+    const arc = high? Math.sin(k*Math.PI)*FH*0.45 : Math.sin(k*Math.PI)*FH*0.12;
+    const y=lerp(y0,y1,k)-arc;
+    ctx.fillStyle='#fff'; ctx.strokeStyle='#d33'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill(); ctx.stroke();
+    if(k<1) ballRAF=requestAnimationFrame(loop); else { done&&done(); }
+  }
+  ballRAF=requestAnimationFrame(loop);
+}
+
+// ---------- 花火 ----------
+function fireworks(){
+  const parts=[];
+  for(let n=0;n<3;n++){
+    const cx=FW*(0.25+Math.random()*0.5), cy=FH*(0.2+Math.random()*0.3);
+    const hue=Math.floor(Math.random()*360);
+    for(let i=0;i<26;i++){ const a=Math.PI*2*i/26, sp=2+Math.random()*3;
+      parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,hue}); }
+  }
+  const start=performance.now();
+  function loop(t){
+    const el=t-start;
+    drawField();
+    let alive=false;
+    parts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.05; p.life-=0.012;
+      if(p.life>0){ alive=true;
+        ctx.globalAlpha=Math.max(0,p.life);
+        ctx.fillStyle=`hsl(${p.hue},90%,60%)`;
+        ctx.beginPath(); ctx.arc(p.x,p.y,3,0,7); ctx.fill();
+      }
+    });
+    ctx.globalAlpha=1;
+    if(alive && el<1600) requestAnimationFrame(loop); else drawField();
+  }
+  requestAnimationFrame(loop);
+}
+
+// =========================================================
+//  試合終了
+// =========================================================
+function finishGame(){
+  S.over=true; stopGauge();
+  const win = S.mine>S.opp;
+  const draw = S.mine===S.opp;
+  const o=OPPONENTS[curOpp];
+  if(win){
+    progress.wins++; progress.beaten[curOpp]=true;
+  }
+  const champ = progress.beaten.every(Boolean);
+  if(win && champ){ progress.champ++; }
+  saveProgress(); refreshTitleRecords();
+
+  const box=document.getElementById('resultBox');
+  let html='';
+  if(win){
+    SFX.win();
+    if(champ){
+      html += `<div class="trophy">🏆</div>
+        <h1 class="logo" style="color:#fff">ゆうしょう！！</h1>
+        <div class="panel"><div class="stat-line">もこもこ球団が ぜんぶの チームに かった！🎉</div>
+        <div class="stat-line" style="margin-top:6px">スコア　もこもこ ${S.mine} ー ${S.opp} ${o.name}</div></div>`;
+    } else {
+      html += `<div class="moko-mascot">🎉🐑</div>
+        <h1 class="logo" style="color:#fff">かった！</h1>
+        <div class="panel"><div class="stat-line">${o.name} に かったよ！</div>
+        <div class="stat-line" style="margin-top:6px">スコア　もこもこ ${S.mine} ー ${S.opp} ${o.emoji}</div></div>`;
+    }
+  } else if(draw){
+    html += `<div class="moko-mascot">🤝</div><h1 class="logo" style="color:#fff">ひきわけ</h1>
+      <div class="panel"><div class="stat-line">スコア ${S.mine} ー ${S.opp}</div></div>`;
+  } else {
+    SFX.out();
+    html += `<div class="moko-mascot">😢🐑</div><h1 class="logo" style="color:#fff">まけちゃった…</h1>
+      <div class="panel"><div class="stat-line">スコア　もこもこ ${S.mine} ー ${S.opp} ${o.emoji}${o.name}</div>
+      <div class="stat-line" style="margin-top:6px">もういちど ちょうせん しよう！</div></div>`;
+  }
+  // ボタン
+  html += `<div style="margin-top:16px">`;
+  if(win && champ){
+    html += `<button class="btn green" onclick="resetLeagueAndTitle()">タイトルへ もどる</button>`;
+  } else if(win){
+    html += `<button class="btn green" onclick="goPennant()">▶ つぎの しあいへ</button>`;
+  } else {
+    html += `<button class="btn green" onclick="startMatch()">▶ もういちど</button>`;
+  }
+  html += `<button class="btn blue small" onclick="showScreen('titleScreen')">タイトル</button></div>`;
+  box.innerHTML=html;
+  showScreen('resultScreen');
+}
+function resetLeagueAndTitle(){
+  progress.beaten=[false,false,false,false]; saveProgress();
+  refreshTitleRecords(); showScreen('titleScreen');
+}
+
+// ---------- 起動 ----------
+renderRoster();
+refreshTitleRecords();
+// はじめての タップで おとを ゆうこうに
+document.addEventListener('pointerdown', ()=>initAudio(), {once:true});
+</script>
+</body>
+</html>
