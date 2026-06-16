@@ -16,5 +16,11 @@
 - 難易度・球種のバランスは `DIFFICULTY` と `PITCHES`、`setupGauge` の係数で調整。
 - 動作確認: `python -m http.server 8095` → ブラウザ。バックグラウンドタブだと `requestAnimationFrame` が止まりゲージ/打球アニメが進まないため、検証時はタブを前面にするか、ロジックを直接呼ぶ。
 
-## 公開
-GitHub Pages で公開（友達に配れる共有URL）。`index.html` をリポジトリ直下に置き、main ブランチの root を Pages のソースにする。
+## 公開（Netlifyで自動デプロイ）
+- 公開URL: **https://mokomoko-kyudan.netlify.app**（友達に配れる共有URL）
+- Netlify project: `mokomoko-kyudan` / siteId `38e96d54-1991-4a0f-b342-db90242ccf29`
+- デプロイは Netlify MCP（`deploy-site`）で取得したコマンドを実行する。
+- **重要な落とし穴**: このフォルダは Google Drive マウント上＋パスに日本語/スペースを含むため、ここから直接デプロイすると zip 化に失敗する（`zip: not a valid zip file`）。
+  - **回避策**: ローカルのASCIIパス `C:\Users\t-tan\mokomoko-deploy` に `index.html` と `netlify.toml` をコピーし、そこへ `cd` してデプロイコマンドを実行する。
+  - 再デプロイ手順: ①最新の index.html を上記フォルダへ上書きコピー → ②Netlify MCP の deploy-site で siteId 指定 → ③返ってきた `npx ...` を `C:\Users\t-tan\mokomoko-deploy` 内で実行。
+- GitHub Pages でも公開可能（`index.html` をリポジトリ直下、main の root を Pages ソースに）。ただし push には GitHub 認証が必要。
