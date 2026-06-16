@@ -16,7 +16,9 @@
 「↩ さいしょに もどす」でいつでもデフォルトに戻せます。
 
 ## 公開（GitHub Pages）
-このリポジトリは GitHub Pages で公開しています。共有URLを開くだけで遊べます。
+共有URL（誰でも開けます）: **https://ph2144tt0609-cmyk.github.io/mokomoko-kyudan/**
+
+`index.html` を編集して `git push` すると、自動で再ビルドされて反映されます。
 
 ## ローカルで動かす
 `index.html` をブラウザで開くだけ。または簡易サーバーで:
